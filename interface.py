@@ -105,7 +105,7 @@ class Interface:
             progress = player.punch_ready if attack else float(player.on_ground or player.coyote > 0)
             pressed = player.punch_timer > 0 if attack else player.jumping
             enabled = game.state == "play" and not game.paused and not game.scanning
-            hover = enabled and rect.collidepoint(pygame.mouse.get_pos())
+            hover = enabled and rect.collidepoint(game.mouse_pos)
             dt = min(.05, game.clock.get_time()/1000.)
             self.hover[action] += (float(hover)-self.hover[action])*(1-math.exp(-dt*18))
             offset = 2 if pressed else -round(self.hover[action]*2)
@@ -147,6 +147,7 @@ class Interface:
             self.label(action,296,y,20,MINT)
             self.label(gesture,396,y,24)
         self.label('P  Resume      Q  Scan QR      C  Recalibrate',296,377,24,GOLD)
+        self.label('F11 / Alt+Enter: Toggle fullscreen',296,408,20,GOLD)
 
     def result(self, game):
         win = game.state == 'win'

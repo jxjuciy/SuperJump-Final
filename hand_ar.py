@@ -1294,7 +1294,12 @@ class Game:
     def __init__(self):
         pygame.mixer.pre_init(44100,-16,1,512)
         pygame.init()
-        self.screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
+        self.windowed_size = (SCREEN_W, SCREEN_H)
+        self.fullscreen = False
+        self.display = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
+        self.screen = pygame.Surface((SCREEN_W, SCREEN_H))
+        self.viewport = pygame.Rect(0, 0, SCREEN_W, SCREEN_H)
+        self.mouse_pos = (0, 0)
         pygame.display.set_caption("SuperJump")
         self.interface = Interface(self.screen)
         self.clock = pygame.time.Clock()
@@ -1318,6 +1323,31 @@ class Game:
         self.last_bad_qr = ""
         self.notice, self.notice_until = "", 0.0
         self.new_level()
+
+    def update_viewport(self):
+        display_w, display_h = self.display.get_size()
+        scale = min(display_w / SCREEN_W, display_h / SCREEN_H)
+        width = max(1, round(SCREEN_W * scale))
+        height = max(1, round(SCREEN_H * scale))
+        self.viewport = pygame.Rect((display_w - width) // 2, (display_h - height) // 2,
+                                    width, height)
+
+    def logical_mouse_pos(self, pos):
+        scale_x = SCREEN_W / self.viewport.width
+        scale_y = SCREEN_H / self.viewport.height
+        return (round((pos[0] - self.viewport.x) * scale_x),
+                round((pos[1] - self.viewport.y) * scale_y))
+
+    def toggle_fullscreen(self):
+        if self.fullscreen:
+            self.display = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
+            self.fullscreen = False
+        else:
+            self.windowed_size = self.display.get_size()
+            desktop = pygame.display.get_desktop_sizes()[0]
+            self.display = pygame.display.set_mode(desktop, pygame.FULLSCREEN)
+            self.fullscreen = True
+        self.update_viewport()
 
     def load_sprites(self):
         """Load the enemy pictures from sprites/. Falls back to drawn art."""
@@ -1930,14 +1960,20 @@ class Game:
             while running:
                 dt = min(self.clock.tick(FPS) / 1000.0, 1 / 30)
                 t = pygame.time.get_ticks() / 1000.0
+                self.mouse_pos = self.logical_mouse_pos(pygame.mouse.get_pos())
                 for ev in pygame.event.get():
                     if ev.type == pygame.QUIT:
                         running = False
+                    elif ev.type == pygame.VIDEORESIZE and not self.fullscreen:
+                        self.windowed_size = (max(640, ev.w), max(360, ev.h))
+                        self.display = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
+                        self.update_viewport()
                     elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                        mouse_pos = self.logical_mouse_pos(ev.pos)
                         if self.state == "play" and not self.scanning and not self.paused:
-                            if self.interface.buttons["jump"].collidepoint(ev.pos):
+                            if self.interface.buttons["jump"].collidepoint(mouse_pos):
                                 self.key_jump = self.interface.mouse_jump = True
-                            elif self.interface.buttons["punch"].collidepoint(ev.pos):
+                            elif self.interface.buttons["punch"].collidepoint(mouse_pos):
                                 self.key_punch = True
                     elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
                         self.interface.mouse_jump = False
@@ -1946,6 +1982,9 @@ class Game:
                     elif ev.type == pygame.KEYDOWN:
                         if ev.key == pygame.K_ESCAPE:
                             running = False
+                        elif ev.key == pygame.K_F11 or (
+                                ev.key == pygame.K_RETURN and ev.mod & pygame.KMOD_ALT):
+                            self.toggle_fullscreen()
                         elif ev.key in (pygame.K_SPACE, pygame.K_w, pygame.K_UP):
                             self.key_jump = True
                         elif ev.key in (pygame.K_f, pygame.K_j):
@@ -1975,6 +2014,9 @@ class Game:
                 else:
                     self.gest.update()
                 self.draw(t)
+                self.display.fill((0, 0, 0))
+                scaled = pygame.transform.scale(self.screen, self.viewport.size)
+                self.display.blit(scaled, self.viewport)
                 pygame.display.flip()
         finally:
             self.worker.stop()

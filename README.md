@@ -28,10 +28,13 @@ calibration. Hold your hand clearly in view of the camera for fist tracking.
 - **F** or **J**: punch
 - **C**: recalibrate face controls
 - **P**: pause
+- **F11** or **Alt+Enter**: toggle fullscreen
 - **R**: restart (new random level)
 - **Q**: scan a friend's challenge QR (press again to cancel)
 - **Esc**: quit
 
+The window can be resized by dragging its edges. The game keeps its original
+aspect ratio and scales to fit; use **F11** or **Alt+Enter** to toggle fullscreen.
 The on-screen Jump and Big Punch buttons also accept mouse input. Hold Jump
 for extra height. Big Punch deals two damage, knocks enemies back, breaks
 ordinary brick tiles, and can smash moving hazards. A short cooldown prevents
